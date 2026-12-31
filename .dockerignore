@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+.env
+.env.*
+.git
+.githooks
+.github
+.idea
+.vscode
+compose*.yml
+compose*.yaml
+Dockerfile*
+eslint.config.*
+*.md
