@@ -4,21 +4,26 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import type {ApiError} from "@/api/client.ts";
 import {Err, Result} from "@shared/results.ts";
 import {
-    createEvent,
-    type CreateEventInput, deleteEvent,
-    listEvents,
-    type ListEventsResponse, updateEvent,
+    type CreateEventInput,
+    type ListEventsResponse,
     type UpdateEventInput
 } from "@/api/events.ts";
+import * as api from "@/api/events";
 import {EVENT_LIST_DEFAULT_LIMIT} from "@shared/events/validation.ts";
 
-export function useEvents() {
-    const { clearSession } = useAuth();
-    const [result, setResult] = useState<Result<
-        ListEventsResponse,
-        ApiError
-    > | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+interface UseEventsValue {
+    isLoading: boolean;
+    result: Result<ListEventsResponse, ApiError> | null;
+    reloadEvents: () => Promise<void>;
+    createEvent: (input: CreateEventInput) => Promise<Result<CalendarEvent, ApiError>>;
+    updateEvent: (eventId: string, input: UpdateEventInput) => Promise<Result<CalendarEvent, ApiError>>;
+    removeEvent: (eventId: string) => Promise<Result<void, ApiError>>;
+}
+
+export function useEvents(): UseEventsValue {
+    const {clearSession} = useAuth();
+    const [result, setResult] = useState<Result<ListEventsResponse, ApiError> | null>(null);
+    const [isLoading, setIsLoading] = useState<boolean>(true);
     const controllerRef = useRef<AbortController | null>(null);
 
     const reloadEvents = useCallback(async () => {
@@ -28,8 +33,8 @@ export function useEvents() {
 
         setIsLoading(true);
 
-        const res = await listEvents(
-            { limit: EVENT_LIST_DEFAULT_LIMIT, offset: 0 },
+        const res = await api.listEvents(
+            {limit: EVENT_LIST_DEFAULT_LIMIT, offset: 0},
             controller.signal,
         );
 
@@ -54,34 +59,27 @@ export function useEvents() {
         };
     }, [reloadEvents]);
 
-    const createEvent = useCallback(
-        async (input: CreateEventInput): Promise<Result<CalendarEvent, ApiError>> => {
-            const res = await createEvent(input);
-            if (res instanceof Err) {
-                if (res.error.code === "unauthorized") clearSession();
-                return res;
-            }
+    async function createEvent(input: CreateEventInput): Promise<Result<CalendarEvent, ApiError>> {
+        const res = await api.createEvent(input);
+        if (res instanceof Err) {
+            if (res.error.code === "unauthorized") clearSession();
+            return res;
+        }
 
-            const created = res.value;
-            setResult((prev): Result<ListEventsResponse, ApiError> | null => {
-                if (!prev || prev instanceof Err) return prev;
-                return Result.ok({
-                    ...prev.value,
-                    events: [...prev.value.events, created],
-                    total: prev.value.total + 1,
-                });
+        const created = res.value;
+        setResult((prev): Result<ListEventsResponse, ApiError> | null => {
+            if (!prev || prev instanceof Err) return prev;
+            return Result.ok({
+                ...prev.value,
+                events: [...prev.value.events, created.event],
+                total: prev.value.total + 1,
             });
-            return Result.ok(created);
-        },
-        [clearSession],
-    )
+        });
+        return Result.ok(created.event);
+    }
 
-    const update = useCallback(
-        async (
-            eventId: string,
-            input: UpdateEventInput,
-        ): Promise<Result<CalendarEvent, ApiError>> => {
-            const res = await updateEvent(eventId, input);
+    const updateEvent = async (eventId: string, input: UpdateEventInput): Promise<Result<CalendarEvent, ApiError>> => {
+            const res = await api.updateEvent(eventId, input);
             if (res instanceof Err) {
                 if (res.error.code === "unauthorized") {
                     clearSession();
@@ -89,24 +87,22 @@ export function useEvents() {
                 return res;
             }
 
-            const updated = res.value.event;
+            const updated = res.value;
             setResult((prev): Result<ListEventsResponse, ApiError> | null => {
                 if (!prev || prev instanceof Err) return prev;
                 return Result.ok({
                     ...prev.value,
-                    events: prev.value.events.map((ev) =>
-                        ev.id === updated.id ? updated : ev,
+                    events: prev.value.events.map((ev: CalendarEvent): CalendarEvent =>
+                        ev.id === updated.event.id ? updated.event : ev,
                     ),
                 });
             });
-            return Result.ok(updated);
-        },
-        [clearSession],
-    );
+            return Result.ok(updated.event);
+        };
 
-    const remove = useCallback(
+    const removeEvent = useCallback(
         async (eventId: string): Promise<Result<void, ApiError>> => {
-            const res = await deleteEvent(eventId);
+            const res = await api.deleteEvent(eventId);
             if (res instanceof Err) {
                 if (res.error.code === "unauthorized") {
                     clearSession();
@@ -130,9 +126,9 @@ export function useEvents() {
     return {
         result,
         isLoading,
-        reload: reloadEvents,
-        create: createEvent,
-        update,
-        remove,
+        reloadEvents,
+        createEvent,
+        updateEvent,
+        removeEvent,
     }
 }

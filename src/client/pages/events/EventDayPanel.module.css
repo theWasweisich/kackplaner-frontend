@@ -1,4 +1,8 @@
 
+section {
+    margin-block: 1.25rem;
+}
+
 .headerSection {
     display: flex;
     flex-direction: row;
@@ -17,4 +21,29 @@
         color: var(--text-muted);
         font-style: italic;
     }
+}
+
+.eventInfoSection {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+
+    > label {
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+    }
+}
+
+.deleteEventSection {
+    justify-self: flex-end;
+    > button {
+
+    }
+}
+
+.checkboxesSection {
+    display: flex;
+    justify-content: space-around;
 }

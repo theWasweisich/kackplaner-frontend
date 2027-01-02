@@ -1,4 +1,4 @@
-import FullCalendar, {type ViewApi} from "@fullcalendar/react";
+import FullCalendar, {type EventDragStopInfo, type ViewApi} from "@fullcalendar/react";
 import type {
     DateClickInfo,
     EventClickInfo,
@@ -24,6 +24,7 @@ import {createEmptyEventForm, type EventFormValues, eventToFormValues} from "@sh
 import {createEvent, type CreateEventInput, updateEvent} from "@/api/events.ts";
 import type {ApiError} from "@/api/client.ts";
 import {EventDayPanel} from "@/pages/events/EventDayPanel.tsx";
+import { SyncLoader } from "react-spinners";
 import {
     CALENDAR_LOCALES,
     CALENDAR_PLUGINS,
@@ -40,7 +41,8 @@ function getCurrentTimeString(offsetHours = 1): string {
 
 export default function EventsPage() {
     const [isDayView, setIsDayView] = useState(false);
-    const { result, isLoading, reload, create, update, remove } = useEvents();
+    const { result, isLoading, reloadEvents, createEvent, updateEvent, removeEvent } = useEvents();
+
     const timeZone = useMemo(() => getLocalTimeZone(), []);
     const [selectedDate, setSelectedDate] = useState<Date | null>(null);
     const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
@@ -65,7 +67,18 @@ export default function EventsPage() {
             return;
         }
         if (selectedEventId === null) {
+            const result = await createEvent({
+                start: info.date.toISOString(),
+                title: "🪠",
+            });
+            if (result instanceof Err) {
+                // todo: handle error
+                return
+            }
 
+            console.info("Created event:", result.value);
+
+            await reloadEvents();
         }
     };
 
@@ -82,9 +95,32 @@ export default function EventsPage() {
         }
     };
 
+    const handleEventMoved = async (info: EventDropInfo) => {
+        const result = await updateEvent(info.event.id, {
+            start: info.event.start?.toISOString() ?? undefined,
+            end: info.event.end?.toISOString() ?? undefined,
+            allDay: info.event.allDay
+        });
+        reloadEvents();
+
+        if (result instanceof Err) {
+            info.revert();
+        }
+    }
+
+    const handleDeleteSelectedEvent = async () => {
+        if (!selectedEventId) return;
+        const result = await removeEvent(selectedEventId);
+        if (result instanceof Err) {
+            // todo: display error
+            return;
+        }
+        await reloadEvents();
+    }
+
     const upsertEvent = async (input: Partial<CreateEventInput>) => {
         if (selectedEvent) {
-            const updated = await update(selectedEvent.id, input);
+            const updated = await updateEvent(selectedEvent.id, input);
             if (updated instanceof Err) {
                 // todo: show error
                 return;
@@ -102,8 +138,9 @@ export default function EventsPage() {
         calendarRef.current?.getApi().scrollToTime(getCurrentTimeString());
     }
 
-    if (result === null) {
-        return <p>Loading events...</p>
+    if (result === null || isLoading) {
+        return <SyncLoader
+        />
     }
 
     if (result instanceof Err) {
@@ -113,7 +150,7 @@ export default function EventsPage() {
                 <button
                     type="button"
                     onClick={() => {
-                        void reload();
+                        void reloadEvents();
                     }}
                 >Retry</button>
             </div>
@@ -131,17 +168,18 @@ export default function EventsPage() {
                     selectedDate={selectedDate}
                     onDateClick={handleDateClick}
                     onEventClick={handleEventClick}
+                    onEventMoved={handleEventMoved}
                 />
             </div>
 
             {isDayView && (
                 <aside className={styles.panel} aria-label="Event Editor">
                     <EventDayPanel
+                        key={selectedEvent?.id ?? `day-${selectedDate?.getTime()}`}
                         selectedDate={selectedDate ?? new Date()}
                         onBackToMonthView={() => setView(gridView, selectedDate ?? undefined)}
                         error={""}
-                        onDeleteCurrentEvent={() => {}}
-                        onUpdateCurrentEvent={() => {}}
+                        onDeleteCurrentEvent={handleDeleteSelectedEvent}
                         selectedEvent={selectedEvent}
                     />
                 </aside>

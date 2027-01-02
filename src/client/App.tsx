@@ -5,11 +5,12 @@ import {isRecord} from "@/api/client.ts";
 import {AuthProvider, useAuth} from "@/context/AuthContext.tsx";
 import {ProtectedRoute} from "@/components/ProtectedRoute.tsx";
 import EventsPage from "@/pages/events/EventsPage.tsx";
+import {ConfirmProvider} from "@/context/ConfirmContext.tsx";
 
 function getReturnPath(state: unknown, fallback = "/events"): string {
     if (!isRecord(state) || !isRecord(state.from)) return fallback;
 
-    const { pathname, search, hash } = state.from;
+    const {pathname, search, hash} = state.from;
     if (
         typeof pathname !== "string" ||
         !pathname.startsWith("/") ||
@@ -35,32 +36,34 @@ function RedirectIfAuthenticated() {
     }
 
     if (auth.status === "authenticated") {
-        return <Navigate to={getReturnPath(location.state)} replace />;
+        return <Navigate to={getReturnPath(location.state)} replace/>;
     }
 
-    return <Outlet />;
+    return <Outlet/>;
 }
 
 export function App() {
     return (
         <BrowserRouter>
-            <AuthProvider>
-                <Routes>
-                    <Route element={<AppLayout />}>
-                        <Route element={<RedirectIfAuthenticated />}>
-                            <Route path="/login" element={<LoginPage />} />
+            <ConfirmProvider>
+                <AuthProvider>
+                    <Routes>
+                        <Route element={<AppLayout/>}>
+                            <Route element={<RedirectIfAuthenticated/>}>
+                                <Route path="/login" element={<LoginPage/>}/>
+                            </Route>
+
+                            <Route element={<ProtectedRoute/>}>
+                                <Route path="/" element={<Navigate to="/events" replace/>}/>
+
+                                <Route path="/events" element={<EventsPage/>}/>
+                            </Route>
+
+                            <Route path="*" element={<Navigate to="/events" replace/>}/>
                         </Route>
-
-                        <Route element={<ProtectedRoute />}>
-                            <Route path="/" element={<Navigate to="/events" replace /> } />
-
-                            <Route path="/events" element={<EventsPage />} />
-                        </Route>
-
-                        <Route path="*" element={<Navigate to="/events" replace /> } />
-                    </Route>
-                </Routes>
-            </AuthProvider>
+                    </Routes>
+                </AuthProvider>
+            </ConfirmProvider>
         </BrowserRouter>
     )
 }

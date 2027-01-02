@@ -1,13 +1,14 @@
-import type {UpdateEventInput} from "@/api/events.ts";
+import type {CreateEventInput, UpdateEventInput} from "@/api/events.ts";
 import styles from "./EventDayPanel.module.css";
 import type {CalendarEvent} from "@shared/dataTransferObjects.ts";
+import {useMemo, useState} from "react";
+import {getLocalTimeZone, toDateTimeLocalInput} from "@shared/time.ts";
 
 export interface EventDayPanelProps {
     selectedDate: Date;
     selectedEvent: CalendarEvent | null;
     error: string | null;
     onDeleteCurrentEvent: VoidFunction;
-    onUpdateCurrentEvent: (input: UpdateEventInput) => void;
     onBackToMonthView: () => void;
 }
 
@@ -19,23 +20,86 @@ function formatDateTimeLabel(date: Date, allDay: boolean): string {
     });
 }
 
+function toDateTimeInputValue(
+    value: Date | string | null | undefined,
+    timeZone: string,
+) {
+    if (!value) return "";
+    const iso = value instanceof Date ? value.toISOString() : value;
+    return toDateTimeLocalInput(iso, timeZone);
+}
+
 export function EventDayPanel({ selectedDate, selectedEvent, error, onDeleteCurrentEvent, onBackToMonthView }: EventDayPanelProps) {
-    const headerText = `${selectedEvent?.title ?? "Event"}`;
+    const timeZone = useMemo(() => getLocalTimeZone(), []);
+    const headerText = `${selectedEvent?.title ?? selectedDate.toLocaleDateString([], { weekday: "long" })}`;
     const subtitleText = formatDateTimeLabel(selectedDate, selectedEvent?.allDay ?? true);
+
+    const handleCreate = () => {
+    }
 
     return (
         <>
-            <div className={styles.headerSection}>
+            <section className={styles.headerSection}>
+                <button
+                    onClick={onBackToMonthView}
+                >
+                    &larr; Month
+                </button>
                 <div className={styles.titleContainer}>
                     <h2>{headerText}</h2>
                     <span>{subtitleText}</span>
                 </div>
-                <button
-                    onClick={onBackToMonthView}
-                >
-                    Back to month
-                </button>
-            </div>
+            </section>
+
+            { selectedEvent ? (
+                <>
+                    <section className={styles.eventInfoSection}>
+                        <div className={styles.checkboxesSection}>
+                            <label>
+                                All Day
+                                <input
+                                    type="checkbox"
+                                    checked={selectedEvent.allDay}
+                                    disabled
+                                />
+                            </label>
+                            <label>
+                                Microlax
+                                <input
+                                    type="checkbox"
+                                    checked={selectedEvent.microlax}
+                                    disabled
+                                />
+                            </label>
+                        </div>
+                        <label>
+                            Start
+                            <input
+                                type="datetime-local"
+                                value={toDateTimeInputValue(selectedEvent.start, timeZone)}
+                                disabled
+                            />
+                        </label>
+                        <label>
+                            End
+                            <input
+                                type="datetime-local"
+                                value={toDateTimeInputValue(selectedEvent.end, timeZone)}
+                                disabled
+                            />
+                        </label>
+                    </section>
+                    <section className={styles.deleteEventSection}>
+                        <button
+                            onClick={onDeleteCurrentEvent}
+                        >
+                            Delete Event
+                        </button>
+                    </section>
+                </>
+            ) : (
+                <></>
+            )}
         </>
     )
 }

@@ -12,6 +12,7 @@ import FullCalendar, {
     type CalendarRef,
     type DateClickInfo,
     type EventClickInfo,
+    type EventDropInfo,
     type ViewApi,
     type FormatterInput,
     useCalendarController,
@@ -31,6 +32,7 @@ interface EventCalendarProps {
     timeZone: string;
     onDateClick: (info: DateClickInfo) => void;
     onEventClick: (info: EventClickInfo) => void;
+    onEventMoved: (info: EventDropInfo) => void;
     calendarRef: RefObject<CalendarRef | null>;
     isDayView: boolean;
     selectedDate: Date | null;
@@ -45,6 +47,7 @@ export function EventCalendar(
         timeZone,
         onDateClick,
         onEventClick,
+        onEventMoved,
         calendarRef,
         isDayView,
         selectedDate,
@@ -92,6 +95,7 @@ export function EventCalendar(
             slotHeaderFormat={TIME_FORMAT}
             dateClick={onDateClick}
             eventClick={onEventClick}
+            eventDrop={onEventMoved}
 
             dragScroll={false}
             eventDragStart={onEventDragStart}
