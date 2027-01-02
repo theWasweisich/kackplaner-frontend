@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { EventDTO } from "../../shared/dataTransferObjects.ts";
+import type { CalendarEvent } from "../../shared/dataTransferObjects.ts";
 import { coreRequest } from "./client.ts";
 
 export const publicEventSchema = z.object({
@@ -52,7 +52,7 @@ export interface UpdateEventPayload {
     allDay?: boolean;
 }
 
-export function toEventDTO(ev: PublicEvent): EventDTO {
+export function toEventDTO(ev: PublicEvent): CalendarEvent {
     return {
         id: ev.id,
         title: ev.title,

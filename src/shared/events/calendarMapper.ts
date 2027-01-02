@@ -1,4 +1,4 @@
-import type { EventDTO } from "../dataTransferObjects.ts";
+import type { CalendarEvent } from "../dataTransferObjects.ts";
 import {
     localDateToIso,
     shiftPlainDate,
@@ -46,7 +46,7 @@ export function createEmptyEventForm(): EventFormValues {
     };
 }
 
-export function toCalendarEvent(ev: EventDTO, timeZone: string) {
+export function toCalendarEvent(ev: CalendarEvent, timeZone: string) {
     const className = ev.microlax ? "kp-event-microlax" : undefined;
 
     if (ev.allDay) {
@@ -98,7 +98,7 @@ export function selectRangeToFormValues(
 }
 
 export function eventToFormValues(
-    ev: EventDTO,
+    ev: CalendarEvent,
     timeZone: string,
 ): EventFormValues {
     return {

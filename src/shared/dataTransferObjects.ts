@@ -5,7 +5,7 @@ export interface SessionDTO {
     permissions: string[];
 }
 
-export interface EventDTO {
+export interface CalendarEvent {
     id: string;
     title: string | null;
     start: string;

@@ -1,0 +1,20 @@
+
+.headerSection {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.titleContainer {
+    box-sizing: border-box;
+
+    h2 {
+        margin-bottom: 0;
+    }
+
+    span {
+        color: var(--text-muted);
+        font-style: italic;
+    }
+}

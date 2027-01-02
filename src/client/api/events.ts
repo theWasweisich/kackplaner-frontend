@@ -1,4 +1,4 @@
-import type { EventDTO } from "@shared/dataTransferObjects";
+import type { CalendarEvent } from "@shared/dataTransferObjects";
 import {type ApiError, bffRequest, isRecord} from "./client";
 import type {Result} from "@shared/results.ts";
 
@@ -10,14 +10,14 @@ export interface ListEventsParams {
 }
 
 export interface ListEventsResponse {
-    events: EventDTO[];
+    events: CalendarEvent[];
     total: number;
     limit: number;
     offset: number;
 }
 
 export interface EventResponse {
-    event: EventDTO;
+    event: CalendarEvent;
 }
 
 export interface CreateEventInput {
@@ -28,15 +28,9 @@ export interface CreateEventInput {
     allDay?: boolean;
 }
 
-export interface UpdateEventInput {
-    title?: string;
-    start?: string;
-    end?: string | null;
-    microlax?: boolean;
-    allDay?: boolean;
-}
+export type UpdateEventInput = Partial<CreateEventInput>;
 
-function isEventDTO(value: unknown): value is EventDTO {
+function isEventDTO(value: unknown): value is CalendarEvent {
     return (
         isRecord(value) &&
         typeof value.id === "string" &&

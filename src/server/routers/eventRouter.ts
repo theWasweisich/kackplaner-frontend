@@ -18,7 +18,6 @@ import {
 import {
     EVENT_LIST_DEFAULT_LIMIT,
     EVENT_LIST_MAX_LIMIT,
-    EVENT_TITLE_MAX_LENGTH
 } from "../../shared/events/validation.ts";
 import { jsonBody } from "../middlewares/jsonBody.ts";
 import { getSession, requireSession } from "../middlewares/requireSession.ts";

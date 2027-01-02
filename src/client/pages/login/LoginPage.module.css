@@ -1,0 +1,35 @@
+:root {
+    --spacing: .25rem;
+}
+
+.centerer {
+    display: grid;
+    place-items: center;
+    flex: 1 0 auto;
+    padding: 1.5rem 1rem;
+}
+
+.loginForm {
+    background-color: #cbd5e1;
+    padding: calc(var(--spacing) * 8) calc(var(--spacing) * 12);
+    border-radius: 1rem;
+
+    & input {
+        display: block;
+        padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+    }
+}
+
+.formControls {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+
+    & > button {
+        padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+    }
+}
+
+.error {
+    
+}
